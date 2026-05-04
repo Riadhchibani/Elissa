@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="database.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="1"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="3752"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="locations" custom_title="0" dock_id="2" table="4,9:mainlocations"/><dock_state state="000000ff00000000fd0000000100000002000005b00000038ffc0100000002fb000000160064006f0063006b00420072006f00770073006500310100000000000005b00000000000000000fb000000160064006f0063006b00420072006f00770073006500320100000000000005b00000012100ffffff0000026c0000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings><table schema="main" name="locations" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="35"/><column index="2" value="40"/><column index="3" value="35"/><column index="4" value="53"/><column index="5" value="43"/><column index="6" value="52"/><column index="7" value="61"/><column index="8" value="79"/><column index="9" value="145"/><column index="10" value="172"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="order_items" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="35"/><column index="2" value="56"/><column index="3" value="69"/><column index="4" value="91"/><column index="5" value="56"/><column index="6" value="65"/><column index="7" value="62"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="orders" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="35"/><column index="2" value="101"/><column index="4" value="104"/><column index="5" value="106"/><column index="6" value="82"/><column index="7" value="93"/><column index="8" value="70"/><column index="9" value="79"/><column index="10" value="107"/><column index="11" value="55"/><column index="12" value="79"/><column index="13" value="35"/><column index="14" value="110"/><column index="15" value="68"/><column index="16" value="44"/><column index="17" value="71"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="products" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="35"/><column index="2" value="40"/><column index="3" value="35"/><column index="4" value="71"/><column index="5" value="59"/><column index="6" value="36"/><column index="7" value="65"/><column index="8" value="82"/><column index="9" value="72"/><column index="10" value="120"/><column index="11" value="56"/><column index="12" value="71"/><column index="13" value="74"/><column index="14" value="43"/><column index="15" value="57"/><column index="16" value="81"/><column index="17" value="71"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table></browse_table_settings></tab_browse><tab_sql><sql name="SQL 1*">-- Elissa Pâtisserie Tunisienne — Script SQLite complet
+-- Usage: sqlite3 elissa.db &lt; elissa_sqlite.sql
+
+PRAGMA journal_mode=WAL;
+PRAGMA foreign_keys=ON;
+
+-- ============================================================
+-- TABLES
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS products (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  name            TEXT NOT NULL,
+  slug            TEXT NOT NULL UNIQUE,
+  description     TEXT NOT NULL,
+  category        TEXT NOT NULL,
+  price           REAL NOT NULL,
+  image_url       TEXT,
+  model_emoji     TEXT,
+  ingredients     TEXT DEFAULT '[]',   -- JSON array stored as text
+  prep_time_minutes INTEGER,
+  servings        INTEGER,
+  spice_level     INTEGER DEFAULT 0,
+  gluten_free     INTEGER DEFAULT 0,   -- 0 = false, 1 = true
+  vegan           INTEGER DEFAULT 0,
+  featured        INTEGER DEFAULT 0,
+  accent_color    TEXT,
+  created_at      TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS locations (
+  id                          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name                        TEXT NOT NULL,
+  city                        TEXT NOT NULL,
+  address                     TEXT NOT NULL,
+  phone                       TEXT,
+  latitude                    REAL NOT NULL,
+  longitude                   REAL NOT NULL,
+  delivery_fee                REAL DEFAULT 0,
+  free_delivery_threshold     REAL,
+  estimated_delivery_minutes  INTEGER,
+  created_at                  TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS promo_codes (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  code            TEXT NOT NULL UNIQUE,
+  discount_type   TEXT NOT NULL CHECK (discount_type IN ('percent','amount')),
+  discount_value  REAL NOT NULL,
+  min_subtotal    REAL DEFAULT 0,
+  active          INTEGER DEFAULT 1,
+  created_at      TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_name   TEXT NOT NULL,
+  customer_email  TEXT NOT NULL,
+  customer_phone  TEXT,
+  address         TEXT NOT NULL,
+  city            TEXT NOT NULL,
+  location_id     INTEGER REFERENCES locations(id),
+  payment_method  TEXT NOT NULL DEFAULT 'cash',
+  promo_code      TEXT,
+  subtotal        REAL NOT NULL,
+  discount_amount REAL DEFAULT 0,
+  delivery_fee    REAL DEFAULT 0,
+  total           REAL NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'pending',
+  notes           TEXT,
+  created_at      TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id    INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id  INTEGER NOT NULL REFERENCES products(id),
+  quantity    INTEGER NOT NULL DEFAULT 1,
+  unit_price  REAL NOT NULL,
+  created_at  TEXT DEFAULT (datetime('now'))
+);
+
+-- ============================================================
+-- PRODUITS (8 pâtisseries tunisiennes)
+-- ============================================================
+
+INSERT OR REPLACE INTO products
+  (name, slug, description, category, price, image_url, model_emoji,
+   ingredients, prep_time_minutes, servings, spice_level,
+   gluten_free, vegan, featured, accent_color)
+VALUES
+  (
+    'Makroud Royal',
+    'makroud-royal',
+    'Le diamant emblématique de la Tunisie, semoule dorée fourrée d''une pâte de dattes Deglet Nour confite et glacée au miel d''oranger.',
+    'Dattes &amp; Miel',
+    18.50,
+    '/elissa-images/makroud.png',
+    '♦',
+    '[&quot;Semoule de blé&quot;,&quot;Dattes Deglet Nour&quot;,&quot;Miel d''oranger&quot;,&quot;Beurre clarifié&quot;,&quot;Cannelle&quot;]',
+    90, 12, 1, 0, 0, 1, '#C9842A'
+  ),
+  (
+    'Baklava Tunisien',
+    'baklava-tunisien',
+    'Mille-feuilles de filo croustillants étagés avec pistaches concassées de Sicile et imbibés d''un sirop d''eau de fleur d''oranger.',
+    'Filo &amp; Pistache',
+    22.00,
+    '/elissa-images/baklava.png',
+    '▦',
+    '[&quot;Pâte filo&quot;,&quot;Pistaches de Sicile&quot;,&quot;Eau de fleur d''oranger&quot;,&quot;Sucre&quot;,&quot;Beurre clarifié&quot;]',
+    75, 16, 0, 0, 0, 1, '#7A8E3A'
+  ),
+  (
+    'Samsa aux Amandes',
+    'samsa-amandes',
+    'Triangles dorés de pâte filo gorgés d''amandes broyées et de sésame torréfié, glacés au sirop parfumé.',
+    'Filo &amp; Pistache',
+    16.00,
+    '/elissa-images/samsa.png',
+    '▲',
+    '[&quot;Pâte filo&quot;,&quot;Amandes&quot;,&quot;Sésame torréfié&quot;,&quot;Eau de rose&quot;,&quot;Miel&quot;]',
+    60, 14, 0, 0, 1, 1, '#B8651F'
+  ),
+  (
+    'Kaak Warka',
+    'kaak-warka',
+    'Anneaux délicats de warka dentelée renfermant une pâte d''amande à la rose, parfum royal de Tunis.',
+    'Filo &amp; Pistache',
+    20.00,
+    '/elissa-images/kaak.png',
+    '○',
+    '[&quot;Warka&quot;,&quot;Amandes&quot;,&quot;Eau de rose&quot;,&quot;Sucre glace&quot;,&quot;Pistache&quot;]',
+    80, 10, 0, 0, 0, 1, '#A8527A'
+  ),
+  (
+    'Ghraiba Sablée',
+    'ghraiba-sablee',
+    'Sablés tunisiens fondants à la farine de pois chiches, parfumés à l''eau de rose et saupoudrés de sucre glace.',
+    'Sablés &amp; Sucre',
+    14.00,
+    '/elissa-images/ghraiba.png',
+    '●',
+    '[&quot;Farine de pois chiches&quot;,&quot;Beurre&quot;,&quot;Sucre glace&quot;,&quot;Eau de rose&quot;]',
+    45, 18, 0, 1, 0, 0, '#E8C9A0'
+  ),
+  (
+    'Zlebia Carthage',
+    'zlebia-carthage',
+    'Spirales croustillantes plongées dans un sirop de safran doré, hommage aux marchés de Carthage.',
+    'Sirops &amp; Safran',
+    12.00,
+    '/elissa-images/zlebia.png',
+    '◉',
+    '[&quot;Farine&quot;,&quot;Safran&quot;,&quot;Sucre&quot;,&quot;Eau de fleur d''oranger&quot;,&quot;Levure&quot;]',
+    50, 8, 1, 0, 1, 1, '#D9A11A'
+  ),
+  (
+    'Mlabes Pistache',
+    'mlabes-pistache',
+    'Confiseries pastel d''amandes et pistaches enrobées de sucre cristallisé, le bonbon de mariage tunisien.',
+    'Confiseries',
+    24.00,
+    '/elissa-images/mlabes.png',
+    '◆',
+    '[&quot;Amandes&quot;,&quot;Pistaches&quot;,&quot;Sucre&quot;,&quot;Gomme arabique&quot;]',
+    120, 20, 0, 1, 1, 0, '#C8B8E0'
+  ),
+  (
+    'Bouza Sidi Bou',
+    'bouza-sidi-bou',
+    'Crème onctueuse de sorgho parsemée de pignons grillés et de cannelle, douceur des cafés bleus de Sidi Bou Saïd.',
+    'Crèmes &amp; Sorgho',
+    10.00,
+    '/elissa-images/bouza.png',
+    '◐',
+    '[&quot;Sorgho&quot;,&quot;Lait&quot;,&quot;Sucre&quot;,&quot;Pignons&quot;,&quot;Cannelle&quot;]',
+    30, 4, 0, 1, 0, 0, '#5C8AB8'
+  );
+
+-- ============================================================
+-- BOUTIQUES / ZONES DE LIVRAISON
+-- ============================================================
+
+INSERT OR REPLACE INTO locations
+  (name, city, address, phone, latitude, longitude,
+   delivery_fee, free_delivery_threshold, estimated_delivery_minutes)
+VALUES
+  ('Elissa Tunis Centre',   'Tunis',       '12 Avenue Habib Bourguiba, 1000 Tunis',       '+216 71 245 800', 36.80029,  10.18375, 5.00,  80.00,  35),
+  ('Elissa Sidi Bou Saïd', 'Sidi Bou Saïd','Rue Habib Thameur, 2026 Sidi Bou Saïd',     '+216 71 740 220', 36.87028,  10.34793, 7.00, 100.00,  50),
+  ('Elissa Carthage',       'Carthage',    'Avenue de la République, 2016 Carthage',      '+216 71 730 410', 36.85228,  10.32313, 6.00,  90.00,  45),
+  ('Elissa La Marsa',       'La Marsa',    'Rue du Maroc, 2078 La Marsa',                 '+216 71 775 102', 36.87809,  10.32381, 8.00, 110.00,  55),
+  ('Elissa Hammamet',       'Hammamet',    'Avenue de la Libération, 8050 Hammamet',      '+216 72 280 540', 36.40590,  10.61290,12.00, 150.00,  90);
+
+-- ============================================================
+-- CODES PROMO
+-- ============================================================
+
+INSERT OR REPLACE INTO promo_codes
+  (code, discount_type, discount_value, min_subtotal, active)
+VALUES
+  ('BIENVENUE5', 'amount',  5.00,  30.00, 1),
+  ('ELISSA10',   'percent', 10.00, 50.00, 1),
+  ('CARTHAGE20', 'percent', 20.00,100.00, 1);
+
+-- ============================================================
+-- VÉRIFICATION
+-- ============================================================
+
+SELECT '--- Produits ---';
+SELECT id, name, price || ' DT', category FROM products;
+
+SELECT '--- Boutiques ---';
+SELECT id, name, city FROM locations;
+
+SELECT '--- Codes Promo ---';
+SELECT code, discount_type, discount_value, min_subtotal FROM promo_codes;
+</sql><current_tab id="0"/></tab_sql></sqlb_project>

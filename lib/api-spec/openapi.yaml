@@ -1,0 +1,483 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Elissa Pâtisserie Tunisienne API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: products
+    description: Pastry products catalog
+  - name: locations
+    description: Delivery locations
+  - name: promo
+    description: Promo codes
+  - name: orders
+    description: Customer orders
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List all products
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/featured:
+    get:
+      operationId: listFeaturedProducts
+      tags: [products]
+      summary: List featured products for homepage 3D showcase
+      responses:
+        "200":
+          description: Featured products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/categories:
+    get:
+      operationId: listCategories
+      tags: [products]
+      summary: List product categories with counts
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategorySummary"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get a product by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /locations:
+    get:
+      operationId: listLocations
+      tags: [locations]
+      summary: List delivery locations (boutiques and zones)
+      responses:
+        "200":
+          description: Locations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Location"
+
+  /promo-codes/validate:
+    post:
+      operationId: validatePromoCode
+      tags: [promo]
+      summary: Validate a promo code and return discount info
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValidatePromoInput"
+      responses:
+        "200":
+          description: Promo code result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PromoValidation"
+        "404":
+          description: Code not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /orders:
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Create a new order with delivery info and payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderInput"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: Invalid order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get an order by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Order detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+        imageUrl:
+          type: string
+        modelEmoji:
+          type: string
+          description: Symbolic glyph used as a 3D model placeholder color/texture seed
+        ingredients:
+          type: array
+          items:
+            type: string
+        prepTimeMinutes:
+          type: integer
+        servings:
+          type: integer
+        spiceLevel:
+          type: integer
+          description: 0 (none) to 3 (intense). Used as a creative tag.
+        glutenFree:
+          type: boolean
+        vegan:
+          type: boolean
+        featured:
+          type: boolean
+        accentColor:
+          type: string
+          description: Hex color used as 3D shape tint
+      required:
+        - id
+        - name
+        - slug
+        - description
+        - category
+        - price
+        - imageUrl
+        - modelEmoji
+        - ingredients
+        - prepTimeMinutes
+        - servings
+        - spiceLevel
+        - glutenFree
+        - vegan
+        - featured
+        - accentColor
+
+    CategorySummary:
+      type: object
+      properties:
+        category:
+          type: string
+        count:
+          type: integer
+      required: [category, count]
+
+    Location:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        city:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        deliveryFee:
+          type: number
+        freeDeliveryThreshold:
+          type: number
+        estimatedDeliveryMinutes:
+          type: integer
+      required:
+        - id
+        - name
+        - city
+        - address
+        - phone
+        - latitude
+        - longitude
+        - deliveryFee
+        - freeDeliveryThreshold
+        - estimatedDeliveryMinutes
+
+    ValidatePromoInput:
+      type: object
+      properties:
+        code:
+          type: string
+        subtotal:
+          type: number
+      required: [code, subtotal]
+
+    PromoValidation:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        code:
+          type: string
+        discountType:
+          type: string
+          description: 'percent or amount'
+        discountValue:
+          type: number
+        discountAmount:
+          type: number
+        message:
+          type: string
+      required:
+        - valid
+        - code
+        - discountType
+        - discountValue
+        - discountAmount
+        - message
+
+    OrderItemInput:
+      type: object
+      properties:
+        productId:
+          type: integer
+        quantity:
+          type: integer
+      required: [productId, quantity]
+
+    CreateOrderInput:
+      type: object
+      properties:
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: string
+        deliveryAddress:
+          type: string
+        deliveryCity:
+          type: string
+        deliveryNotes:
+          type: string
+        locationId:
+          type: integer
+        promoCode:
+          type: ["string", "null"]
+        paymentMethod:
+          type: string
+          description: 'card or cash'
+        cardLast4:
+          type: ["string", "null"]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+      required:
+        - customerName
+        - customerEmail
+        - customerPhone
+        - deliveryAddress
+        - deliveryCity
+        - locationId
+        - paymentMethod
+        - items
+
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        productName:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+        lineTotal:
+          type: number
+      required:
+        - id
+        - productId
+        - productName
+        - quantity
+        - unitPrice
+        - lineTotal
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: string
+        deliveryAddress:
+          type: string
+        deliveryCity:
+          type: string
+        deliveryNotes:
+          type: ["string", "null"]
+        locationId:
+          type: integer
+        locationName:
+          type: string
+        promoCode:
+          type: ["string", "null"]
+        discountAmount:
+          type: number
+        subtotal:
+          type: number
+        deliveryFee:
+          type: number
+        total:
+          type: number
+        paymentMethod:
+          type: string
+        cardLast4:
+          type: ["string", "null"]
+        status:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - customerName
+        - customerEmail
+        - customerPhone
+        - deliveryAddress
+        - deliveryCity
+        - locationId
+        - locationName
+        - discountAmount
+        - subtotal
+        - deliveryFee
+        - total
+        - paymentMethod
+        - status
+        - items
+        - createdAt

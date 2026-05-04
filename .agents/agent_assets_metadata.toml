@@ -1,0 +1,50 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "fVf8UR1I2308OUIE4Caur"
+uri = "file://attached_assets/elissa/makroud.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "SNP0LeRAdzoAcZYvG11sK"
+uri = "file://attached_assets/elissa/baklava.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "RuTXqg5BTDsxjh43NzsWu"
+uri = "file://attached_assets/elissa/samsa.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "n8mFw0nj6teCQMpJB3mHj"
+uri = "file://attached_assets/elissa/kaak.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "2aI1Tk9Ludch-Pjuql8Ws"
+uri = "file://attached_assets/elissa/ghraiba.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "-U0TfSjLIPLs3pdRIfzjh"
+uri = "file://attached_assets/elissa/zlebia.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "W8nlpHOXK8qCwphgXL9C1"
+uri = "file://attached_assets/elissa/mlabes.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "YPmBWRn7J8VsjGo_arnZM"
+uri = "file://attached_assets/elissa/bouza.png"
+type = "image"
+title = "generated_image"
